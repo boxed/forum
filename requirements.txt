@@ -1,6 +1,6 @@
 iommi==2.4.0
 pyparsing
-django==4.2.1
+django<4.0.0
 tri.token
 termcolor
 pyyaml
