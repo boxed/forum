@@ -23,7 +23,6 @@ def pre_format_legacy(s):
 
 
 def pre_format(s):
-    s = s.replace(' ', '\xa0')
     s = markdown(s)
     s = s.replace('\t', '    ')
     # Working around a bug in mistune (https://github.com/lepture/mistune/issues/248)
