@@ -1,0 +1,8 @@
+.git
+venv
+tmp
+mysql.dump
+contenttype.json
+everything_else.json
+everything_else_no_path.json
+testreport.xml
