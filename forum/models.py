@@ -1,9 +1,8 @@
 from hashlib import md5
 
 from django.contrib.auth.models import User
-from django.core import validators
 from django.db import models
-from iommi import register_factory
+from django.db.models import BinaryField
 
 from unread.models import UnreadModel
 
@@ -34,19 +33,6 @@ class Room(Model):
         return f'forum/room:{self.pk}'
 
 
-class BinaryField(models.Field):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.validators.append(validators.MaxLengthValidator(self.max_length * 2))
-
-    def db_type(self, connection):
-        assert connection.settings_dict['ENGINE'] == 'django.db.backends.mysql', 'VARBINARY is mysql only'
-        return f'varbinary({str(self.max_length)})'
-
-
-register_factory(BinaryField, factory=None)
-
-
 class Message(UnreadModel):
     room = models.ForeignKey(Room, on_delete=models.PROTECT, related_name='messages')
     text = models.TextField(blank=True, null=True)
@@ -63,10 +49,17 @@ class Message(UnreadModel):
         return f'<Message: {self.pk}>'
 
     def get_absolute_url(self):
-        return f'/rooms/{self.room.pk}/message/{self.pk}/'
+        return f'/rooms/{self.room_id}/message/{self.pk}/'
 
     class Meta:
         ordering = ('path',)
+        indexes = [
+            # A room is always read in thread order. With everything the room view filters on in the index,
+            # counting, finding the first unread message and skipping to a page don't have to visit the table.
+            models.Index(fields=['room', 'path', 'id'], include=['visible', 'last_changed_time'], name='forum_message_room_thread'),
+            # Finding what's unread, when little or nothing is
+            models.Index(fields=['room', 'last_changed_time'], name='forum_message_room_changed'),
+        ]
 
     @property
     def indent(self):
@@ -74,7 +67,7 @@ class Message(UnreadModel):
 
     @property
     def indent_rem(self):
-        return self.indent * 2 + 3
+        return self.indent * 3 + 3
 
     @property
     def gravatar_url(self):

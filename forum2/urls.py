@@ -13,7 +13,11 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.urls import path, include
+from django.conf import settings
+from django.urls import (
+    include,
+    path,
+)
 from iommi.admin import Admin
 
 import forum.views as views
@@ -21,12 +25,14 @@ import forum2.views
 import forum2.views as f2views
 import unread.views
 import unread.views as unread_views
-import issues
 
 
 class MyAdmin(Admin):
     class Meta:
         iommi_style = 'bootstrap'
+        apps__forum_room__include = True
+        apps__wiki_context__include = True
+        apps__unread_subscription__include = True
 
 
 urlpatterns = [
@@ -45,8 +51,6 @@ urlpatterns = [
     path('subscribe/', unread_views.change_subscription),
 
     path('wiki/', include('wiki.urls')),
-    path('issues/', include('issues.urls')),
-
     path('', include('authentication.urls')),
 
     path('api/0/unread_simple/', unread.views.api_unread_simple),
@@ -57,5 +61,12 @@ urlpatterns = [
     path('issues/', include('issues.urls')),
     path('archive/', include('archive.urls')),
 
-    path('iommi-admin/', include(MyAdmin.urls())),
+    path('admin/', include(MyAdmin.urls())),
 ]
+
+
+if settings.ENV == 'dev':
+
+    urlpatterns += [
+        path("__reload__/", include("django_browser_reload.urls")),
+    ]

@@ -27,6 +27,8 @@ def pre_format(s):
     s = s.replace('\t', '    ')
     # Working around a bug in mistune (https://github.com/lepture/mistune/issues/248)
     s = s.strip()
+    # Keep indentation: leading spaces collapse in HTML
+    s = re.sub('^ +', lambda m: '\xa0' * len(m.group(0)), s, flags=re.MULTILINE)
     s = s.replace('\n', '<br>\n')
     return mark_safe(s)
 

@@ -50,3 +50,6 @@ docs/tri*.rst
 # tests
 results/
 .hammett-db
+
+# Scratch files: database dumps, experiments
+tmp/

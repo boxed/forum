@@ -25,8 +25,21 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = '#_26$$trs=(9en(wh6wc*+4nvh7n0d2t0b#mluna_=uea5k4*6'
 
+if 'DOKKU_POSTGRES_FORUM_NAME' in os.environ:
+    ENV = 'prod'
+    BASE_URL = 'https://forum.killingar.net'
+    DOKKU_APP_NAME = 'FORUM'
+elif os.environ.get('DJANGO_SETTINGS_MODULE') == 'tests.settings':
+    ENV = 'tests'
+    BASE_URL = 'http://testserver'
+    DOKKU_APP_NAME = None
+else:
+    ENV = 'dev'
+    BASE_URL = 'http://localhost:8007'
+    DOKKU_APP_NAME = None
+
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = ENV == 'dev'
 
 ALLOWED_HOSTS = [
     'forum.kodare.com',
@@ -67,6 +80,11 @@ MIDDLEWARE = [
     'forum2.ProfileMiddleware',
     'forum2.LoggingMiddleware',
     'forum2.login_middleware',
+
+    # These needs to be after authentication middleware
+    'iommi.sql_trace.Middleware',
+    'iommi.profiling.Middleware',
+
     'iommi.middleware',
 ]
 
@@ -109,21 +127,33 @@ WSGI_APPLICATION = 'forum2.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/2.1/ref/settings/#databases
 
+dokku_db_conf = {
+    'NAME': 'forum',
+}
+if DOKKU_APP_NAME:
+    dokku_db_conf = {
+        'PORT': os.environ[f'DOKKU_POSTGRES_{DOKKU_APP_NAME}_PORT_5432_TCP_PORT'],
+        'HOST': os.environ[f'DOKKU_POSTGRES_{DOKKU_APP_NAME}_PORT_5432_TCP_ADDR'],
+        'USER': 'postgres',
+        'PASSWORD': os.environ[f'DOKKU_POSTGRES_{DOKKU_APP_NAME}_ENV_POSTGRES_PASSWORD'],
+        'NAME': DOKKU_APP_NAME.lower(),
+        # Connecting costs more than most requests. Not for runserver, which uses a new thread per request.
+        'CONN_MAX_AGE': 600,
+        'CONN_HEALTH_CHECKS': True,
+    }
+
+
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'forum',
-        'USER': os.environ.get('DOKKU_MYSQL_MYSQL_ENV_MYSQL_USER', 'root'),
-        'PASSWORD': os.environ.get('DOKKU_MYSQL_MYSQL_ENV_MYSQL_PASSWORD', ''),
-        'HOST': os.environ.get('DOKKU_MYSQL_MYSQL_PORT_3306_TCP_ADDR', '127.0.0.1'),
-        'OPTIONS': {
-            'charset': 'utf8mb4',
-            'init_command': 'set collation_connection=utf8mb4_unicode_ci; SET sql_mode=\'STRICT_TRANS_TABLES\'',
-        },
+        'ENGINE': 'django.db.backends.postgresql',
+        **dokku_db_conf
     }
 }
 
-X_FRAME_OPTIONS = 'ALLOW-FROM https://forum.kodare.com/'
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',
+    'authentication.backends.LegacyPasswordBackend',
+]
 
 # Password validation
 # https://docs.djangoproject.com/en/2.1/ref/settings/#auth-password-validators
@@ -153,9 +183,9 @@ TIME_ZONE = 'UTC'
 
 USE_I18N = True
 
-USE_L10N = False
-
 USE_TZ = False
+
+FORMAT_MODULE_PATH = ['forum2.formats']
 
 
 # Static files (CSS, JavaScript, Images)
@@ -167,10 +197,6 @@ STATIC_ROOT = Path(__file__).parent.parent / 'static/'
 
 # AUTH_USER_MODEL = 'forum.User'
 
-DATETIME_FORMAT = 'Y-m-d H:i:s'
-
-DATE_FORMAT = 'Y-m-d'
-
 INSTALLATION_NAME = 'SKForum'
 NO_REPLY_EMAIL = 'no-reply@killingar.net'
 
@@ -179,13 +205,17 @@ X_FRAME_OPTIONS = 'sameorigin'
 ARCHIVE_PATH = '/storage/'
 
 IOMMI_DEFAULT_STYLE = 'forum'
+IOMMI_FULL_CLEAN = True
+
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
+
 
 try:
     from .settings_local import *
 except ImportError:
     pass
 
-if not DEBUG:
+if ENV == 'prod':
     import sentry_sdk
     from sentry_sdk.integrations.django import DjangoIntegration
 
@@ -193,3 +223,12 @@ if not DEBUG:
         dsn="https://cc753814601047d695eae69e4b366c48@sentry.io/1415562",
         integrations=[DjangoIntegration()]
     )
+
+if ENV == 'dev':
+    INSTALLED_APPS += [
+        'django_browser_reload',
+    ]
+
+    MIDDLEWARE = [
+        'django_browser_reload.middleware.BrowserReloadMiddleware',
+    ] + MIDDLEWARE

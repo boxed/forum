@@ -1,7 +1,5 @@
-import os
-BASE_DIR = os.path.dirname(os.path.dirname(__file__))
-
-TEMPLATE_DEBUG = True
+from forum2.settings import *  # noqa: F401,F403
+from forum2.settings import INSTALLED_APPS, TEMPLATES
 
 
 class HighlightBrokenVariable:
@@ -12,44 +10,9 @@ class HighlightBrokenVariable:
         raise Exception(f'Tried to render non-existent variable {other}')
 
 
-TEMPLATES = [
-    {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'debug': TEMPLATE_DEBUG,
-            'string_if_invalid': HighlightBrokenVariable(),
-            'context_processors': [
-                'tests.context_processors.context_processor_is_called',
-            ],
-        },
-    },
-]
+TEMPLATES[0]['OPTIONS']['string_if_invalid'] = HighlightBrokenVariable()
 
-SECRET_KEY = "foobar"
-INSTALLED_APPS = [
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'iommi',
-    'archive',
-    'authentication',
-    'crud',
-    # 'forum',  # TODO: using VARBINARY which sqlite doesn't support
-    'forum2',
-    # 'issues',
-    'unread',
-    # 'issues',
-    'tests',
-]
+INSTALLED_APPS = INSTALLED_APPS + ['tests']
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.path.join(BASE_DIR, 'db.sqlite3'),
-    }
-}
-
-IOMMI_DEFAULT_STYLE = 'test'
-
-
-ROOT_URLCONF = 'tests.urls'
+# Fast and insecure, for tests only
+PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']

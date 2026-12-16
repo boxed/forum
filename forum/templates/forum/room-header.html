@@ -1,11 +1,13 @@
 {% extends "forum/header.html" %}
 
 {% block menu_items %}
+    {% with table=page.parts.table %}
     <li>
         {% if not table.extra.show_hidden %}
-            <a href="/rooms/{{ room.pk }}/?&time={{ time  }}&page={{ table.paginator.page }}&show_hidden=1#first_new" target="_self">Show deleted</a>
+            <a href="/rooms/{{ room.pk }}/?&time={{ time.isoformat }}&page={{ table.paginator.page }}&show_hidden=1#first_new" target="_self">Show deleted</a>
         {% else %}
-            <a href="/rooms/{{ room.pk }}/?&time={{ time }}&page={{ table.paginator.page }}#first_new" target="_self">Hide deleted</a>
+            <a href="/rooms/{{ room.pk }}/?&time={{ time.isoformat }}&page={{ table.paginator.page }}#first_new" target="_self">Hide deleted</a>
         {% endif %}
     </li>
+    {% endwith %}
 {% endblock %}

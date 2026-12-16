@@ -1,0 +1,37 @@
+[project]
+name = "forum"
+version = "0"
+requires-python = ">=3.12"
+dependencies = [
+    "iommi",
+    "pyparsing",
+    "django",
+    "tri.token",
+    "termcolor",
+    "pyyaml",
+    "ua-parser",
+    "user-agents",
+    "django-user-agents",
+    "sentry-sdk",
+    "gunicorn",
+    "whitenoise",
+    "mistune==2.0.3",  # 3.x renders about half of the old wiki content differently
+    "django-fastdev",
+    "psycopg[binary]",
+]
+
+[dependency-groups]
+dev = ["pytest", "pytest-django", "freezegun", "django-browser-reload"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+addopts = "--junitxml=testreport.xml --strict -r fEsxXw"
+DJANGO_SETTINGS_MODULE = "tests.settings"
+python_files = ["test_*.py", "helpers.py", "*__tests.py"]
+markers = ["django_db", "django", "flask"]
+filterwarnings = [
+    "error",
+    "ignore:Using or importing the ABCs from.*:DeprecationWarning",
+]

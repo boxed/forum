@@ -4,7 +4,20 @@
     <h1>Really delete this message?</h1>
 
     <table class="listview roomtable">
-        {% include "forum/message.html" with row=message %}
+        <tr class="message">
+            <td class="message">
+                <img class="profile_img" src="{{ message.gravatar_url }}"/>
+                <a href="#">{{ message.user }}</a>
+                {{ text }}
+            </td>
+        </tr>
+        <tr class="message">
+            <td class="subject">
+                <span class="tools">
+                    <span class="time">{{ message.last_changed_time }}</span>
+                </span>
+            </td>
+        </tr>
     </table>
 
     <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">

@@ -1,8 +1,8 @@
 from itertools import groupby
 from urllib.parse import (
-    urlparse,
     parse_qs,
     urlencode,
+    urlparse,
 )
 
 from django.http import HttpResponseRedirect
@@ -12,7 +12,6 @@ from django.shortcuts import (
 )
 from django.template import Template
 from django.template.loader import get_template
-from django.urls import reverse
 from django.utils.safestring import mark_safe
 from iommi import (
     Column,
@@ -23,7 +22,6 @@ from iommi import (
     Table,
 )
 from iommi.form import bool_parse
-from iommi.reinvokable import reinvokable
 
 from forum.models import (
     bytes_from_int,
@@ -58,7 +56,7 @@ def rooms(request):
 def write__on_save(instance, **_):
     if not instance.path:
         if instance.parent:
-            instance.path = instance.parent.path + bytes_from_int(instance.pk)
+            instance.path = bytes(instance.parent.path) + bytes_from_int(instance.pk)
         else:
             instance.path = bytes_from_int(instance.pk)
 
@@ -135,20 +133,35 @@ def room__unread_from_here_href(table, row: Message, **_):
 
 
 # TODO: show many pages at once if unread? Right now we show the first unread page.
-def room__get_start_page(paginator, room, unread_data, **_):
+def room__get_start_page(paginator, rows, unread_data, **_):
     # Find first unread page
-    try:
-        first_unread_message = Message.objects.filter(room=room, last_changed_time__gte=unread_data.user_time).order_by('path')[0]
-        messages_before_first_unread = room.messages.filter(path__lt=first_unread_message.path).count()
-        return messages_before_first_unread // PAGE_SIZE + 1
-    except IndexError:
+    first_unread_path = rows.filter(last_changed_time__gte=unread_data.user_time).values_list('path', flat=True).first()
+    if first_unread_path is None:
         return paginator.number_of_pages
+
+    messages_before_first_unread = rows.filter(path__lt=first_unread_path).count()
+    return messages_before_first_unread // PAGE_SIZE + 1
+
+
+def room__slice(paginator, rows, top, bottom, **_):
+    # OFFSET has to produce every row it skips, and the last page of a big room skips tens of thousands. Skipping
+    # over just the ids is answered from the index alone, and then only the rows of the page are read. You normally
+    # land on the last page, so skip from whichever end is closest.
+    pks = rows.values_list('pk', flat=True)
+    rows_after = paginator.count - top
+    if rows_after < bottom:
+        pks = pks.reverse()[rows_after:paginator.count - bottom]
+    else:
+        pks = pks[bottom:top]
+    return rows.filter(pk__in=list(pks))
 
 
 def room__rows(table, room, **_):
-    messages = Message.objects.filter(room=room).prefetch_related('user', 'room')
+    messages = Message.objects.filter(room=room).select_related('user')
     table.extra.show_hidden = bool_parse(table.get_request().GET.get('show_hidden', '0'))
-    if not table.extra.show_hidden:
+    if table.extra.show_hidden:
+        messages = messages.select_related('last_changed_by')
+    else:
         messages = messages.filter(visible=True)
     return messages
 
@@ -174,15 +187,22 @@ def room__preprocess_rows(rows, table, unread_data, **_):
     return rows
 
 
+# Keep backwards compatibility with old (super unsafe!) forum, but use safe markdown for new messages
+def format_message_text(message):
+    if message.time_created.year > 2015:
+        return pre_format(message.text)
+    return pre_format_legacy(message.text)
+
+
 class Messages(Table):
     class Meta:
         title = None
         auto__model = Message
-        auto__exclude = ['path']
+        # The row template renders everything itself. More columns here means iommi joins in their relations.
+        auto__include = ['text']
         rows = room__rows
         columns__unread_from_here_href = Column(attr=None, cell__value=room__unread_from_here_href)
-        # Keep backwards compatibility with old (super unsafe!) forum, but use safe markdown for new messages
-        columns__text__cell__format = lambda value, row, **_: pre_format(value) if row.time_created.year > 2015 else pre_format_legacy(value)
+        columns__text__cell__format = lambda row, **_: format_message_text(row)
         columns__text__cell__tag = None
         preprocess_rows = room__preprocess_rows
         header__template = Template('')
@@ -202,17 +222,18 @@ class Messages(Table):
             align='center',
             class__roomtable=True,
         )
-        paginator = dict(
+        # weird syntax, see https://github.com/iommirocks/iommi/issues/267
+        parts__page = dict(
             min_page_size=10,
             template='forum/room-footer.html',
             page=room__get_start_page,
+            slice=room__slice,
             show_always=True,
         )
         page_size = PAGE_SIZE
 
 
 class RoomPage(Page):
-    @reinvokable
     def __init__(
             self,
             room,
@@ -320,4 +341,4 @@ def delete(request, room_pk, message_pk):
         message.save()
         return HttpResponseRedirect(request.GET.get('next', message.room.get_absolute_url() + '#first_new'))
     else:
-        return render(request, template_name='forum/delete.html', context=dict(next=request.META.get('HTTP_REFERER'), message=message))
+        return render(request, template_name='forum/delete.html', context=dict(next=request.META.get('HTTP_REFERER'), message=message, text=format_message_text(message)))

@@ -1,10 +1,7 @@
-from _sha1 import sha1
-from base64 import b64encode
-
 from django.contrib.auth import authenticate
-from django.contrib.auth.models import User
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
 from iommi import (
     Form,
@@ -43,48 +40,39 @@ def index(request):
 def login(request):
     from django.contrib.auth import login
 
+    def next_url():
+        url = request.GET.get('next', '/')
+        if not url_has_allowed_host_and_scheme(url, allowed_hosts={request.get_host()}):
+            return '/'
+        return url
+
     if request.user.is_authenticated:
-        return HttpResponseRedirect(request.GET.get('next', '/'))
+        return HttpResponseRedirect(next_url())
 
     class LoginForm(Form):
         username = Field()
         password = Field.password()
-        next = Field.hidden(initial=request.GET.get('next', '/'))
 
         class Meta:
             title = 'Login'
 
+            @staticmethod
             def actions__submit__post_handler(form, **_):
-                if 'user' in form.extra:
-                    login(request, form.extra.user)
-                    return HttpResponseRedirect(form.fields['next'].value or '/')
+                if not form.is_valid():
+                    return
 
-        def is_valid(self):
-            if not super(LoginForm, self).is_valid():
-                return False
+                user = authenticate(
+                    request=request,
+                    username=form.fields.username.value,
+                    password=form.fields.password.value,
+                )
 
-            username = self.fields['username'].value
-            password = self.fields['password'].value
+                if user is None:
+                    form.add_error('Unknown username or password')
+                    return
 
-            if username and password:
-                try:
-                    user = User.objects.get(username=username)
-                except User.DoesNotExist:
-                    return False
-                self.extra.user = user
-                if authenticate(request=request, username=username, password=password):
-                    return True
-
-                try:
-                    username = User.objects.get(username=username)
-                    if b64encode(sha1(password.encode()).digest()).decode() == user.password:
-                        user.set_password(password)  # upgrade password
-                        user.save()
-                    authenticate(request=request, username=username, password=password)
-                except User.DoesNotExist:
-                    pass
-
-            return False
+                login(request, user)
+                return HttpResponseRedirect(next_url())
 
     class LoginPage(Page):
         styling = html.style("""

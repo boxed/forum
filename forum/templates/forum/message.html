@@ -1,6 +1,6 @@
 {% load forum %}
 <tr{{ cells.attrs }}>
-    <td style="border-left: {{ row.indent_rem }}rem solid white" class="message">
+    <td style="border-left: {{ row.indent_rem }}rem solid transparent" class="message">
         <a id="{{ row.id }}"></a>
 
         {% if row.first_new %}
@@ -16,7 +16,7 @@
     </td>
 </tr>
 <tr{{ cells.attrs }}>
-    <td style="border-left: {{ row.indent_rem }}rem solid white" class="subject">
+    <td style="border-left: {{ row.indent_rem }}rem solid transparent" class="subject">
         <span class="tools">
             {% include "forum/bits/reply.html" %}
             {% include "forum/bits/unread_from_here.html" %}
@@ -34,7 +34,7 @@
     </td>
 </tr>
 <tr>
-    <td style="border-left: {{ row.indent_rem }}rem solid white">
+    <td style="border-left: {{ row.indent_rem }}rem solid transparent">
          <div id="reply-area-{{ row.id }}"></div>
     </td>
 </tr>

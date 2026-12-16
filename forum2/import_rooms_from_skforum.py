@@ -2,7 +2,6 @@ from django.contrib.auth.models import User
 from django.db import transaction, connection, IntegrityError
 
 from forum.models import bytes_from_int, Message, Room
-from unread import set_time_for_system
 from unread.models import SystemTime, Subscription, SubscriptionTypes
 
 
@@ -11,7 +10,7 @@ def update_batch(qs):
     for instance in qs:
         if not instance.path:
             if instance.parent:
-                instance.path = instance.parent.path + bytes_from_int(instance.pk)
+                instance.path = bytes(instance.parent.path) + bytes_from_int(instance.pk)
             else:
                 instance.path = bytes_from_int(instance.pk)
 
@@ -21,7 +20,6 @@ def update_batch(qs):
 
         count += 1
     return count
-
 
 
 @transaction.atomic
