@@ -15,6 +15,10 @@ import os
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 # import jinja2
 from pathlib import Path
+from urllib.parse import (
+    unquote,
+    urlparse,
+)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -25,18 +29,16 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = '#_26$$trs=(9en(wh6wc*+4nvh7n0d2t0b#mluna_=uea5k4*6'
 
-if 'DOKKU_POSTGRES_FORUM_NAME' in os.environ:
+# Dokku sets DATABASE_URL when the postgres service is linked to the app
+if 'DATABASE_URL' in os.environ:
     ENV = 'prod'
     BASE_URL = 'https://forum.killingar.net'
-    DOKKU_APP_NAME = 'FORUM'
 elif os.environ.get('DJANGO_SETTINGS_MODULE') == 'tests.settings':
     ENV = 'tests'
     BASE_URL = 'http://testserver'
-    DOKKU_APP_NAME = None
 else:
     ENV = 'dev'
     BASE_URL = 'http://localhost:8007'
-    DOKKU_APP_NAME = None
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = ENV == 'dev'
@@ -127,28 +129,26 @@ WSGI_APPLICATION = 'forum2.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/2.1/ref/settings/#databases
 
-dokku_db_conf = {
-    'NAME': 'forum',
-}
-if DOKKU_APP_NAME:
-    dokku_db_conf = {
-        'PORT': os.environ[f'DOKKU_POSTGRES_{DOKKU_APP_NAME}_PORT_5432_TCP_PORT'],
-        'HOST': os.environ[f'DOKKU_POSTGRES_{DOKKU_APP_NAME}_PORT_5432_TCP_ADDR'],
-        'USER': 'postgres',
-        'PASSWORD': os.environ[f'DOKKU_POSTGRES_{DOKKU_APP_NAME}_ENV_POSTGRES_PASSWORD'],
-        'NAME': DOKKU_APP_NAME.lower(),
-        # Connecting costs more than most requests. Not for runserver, which uses a new thread per request.
-        'CONN_MAX_AGE': 600,
-        'CONN_HEALTH_CHECKS': True,
-    }
-
-
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        **dokku_db_conf
+        'NAME': 'forum',
     }
 }
+
+if ENV == 'prod':
+    database_url = urlparse(os.environ['DATABASE_URL'])
+    assert database_url.scheme in ('postgres', 'postgresql'), f'DATABASE_URL must be a postgres URL, not {database_url.scheme}'
+    DATABASES['default'].update(
+        NAME=database_url.path.lstrip('/'),
+        USER=unquote(database_url.username or ''),
+        PASSWORD=unquote(database_url.password or ''),
+        HOST=database_url.hostname,
+        PORT=database_url.port or '',
+        # Connecting costs more than most requests. Not for runserver, which uses a new thread per request.
+        CONN_MAX_AGE=600,
+        CONN_HEALTH_CHECKS=True,
+    )
 
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
