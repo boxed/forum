@@ -149,6 +149,9 @@ if ENV == 'prod':
         CONN_MAX_AGE=600,
         CONN_HEALTH_CHECKS=True,
     )
+    # nginx terminates TLS and always sets this header itself. Without it Django thinks requests are plain
+    # HTTP, and rejects every form post because the browser's https Origin doesn't match.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
