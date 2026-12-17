@@ -15,7 +15,7 @@ dependencies = [
     "sentry-sdk",
     "gunicorn",
     "whitenoise",
-    "mistune==2.0.3",  # 3.x renders about half of the old wiki content differently
+    "mistune==3.3.4",  # 3.x renders about half of the old wiki content differently
     "django-fastdev",
     "psycopg[binary]",
 ]
