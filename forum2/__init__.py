@@ -20,8 +20,11 @@ from urllib.parse import quote_plus
 
 from django.conf import settings
 from django.db.backends import utils as django_db_utils
-from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404
+from django.http import (
+    Http404,
+    HttpResponseRedirect,
+)
+from django.shortcuts import get_list_or_404
 from termcolor import colored
 
 
@@ -448,7 +451,14 @@ def decode_url(*models):
                 for dependency in dependencies:
                     lookup[dependency] = decoded_kwargs[dependency]
 
-                decoded_kwargs[model_name] = get_object_or_404(model, **lookup)
+                try:
+                    decoded_kwargs[model_name] = model.objects.get(**lookup)
+                except model.DoesNotExist:
+                    # Names in URLs matched without regard to case in the old MySQL database, and links rely on it
+                    if 'name' not in lookup:
+                        raise Http404(f'No {model_name} matches')
+                    lookup['name__iexact'] = lookup.pop('name')
+                    decoded_kwargs[model_name] = get_list_or_404(model, **lookup)[0]
 
             return f(request=request, **decoded_kwargs, **kwargs)
 

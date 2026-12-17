@@ -92,6 +92,59 @@ def test_login_with_legacy_password_upgrades_the_hash():
     assert user.check_password('räksmörgås')
 
 
+@pytest.mark.parametrize('username', ['möller', 'MÖLLER', 'moller', ' Möller '])
+def test_login_finds_the_user_like_mysql_did(user, username):
+    # The users come from MySQL, which compared usernames without regard to case, accents and trailing spaces
+    client = Client()
+
+    response = client.post('/login/', data={'username': username, 'password': 'wrong', '-submit': ''})
+    assert 'Unknown username or password' in response.content.decode()
+
+    response = client.post('/login/?next=/rooms/', data={'username': username, 'password': 'secret', '-submit': ''})
+    assert response.status_code == 302
+    assert response['Location'] == '/rooms/'
+    assert client.get('/rooms/').wsgi_request.user == user
+
+
+def test_login_with_an_ambiguous_username_finds_nobody(user):
+    User.objects.create_user(username='moller', password='other')
+
+    assert Client().post('/login/', data={'username': 'MOLLER', 'password': 'secret', '-submit': ''}).status_code == 200
+    # the exact names still work
+    assert Client().post('/login/', data={'username': 'Möller', 'password': 'secret', '-submit': ''}).status_code == 302
+    assert Client().post('/login/', data={'username': 'moller', 'password': 'other', '-submit': ''}).status_code == 302
+
+
+def test_login_with_legacy_password_ignores_case_of_the_username():
+    User.objects.create(username='Legacy', password=legacy_password_hash('räksmörgås'))
+
+    assert Client().post('/login/', data={'username': 'legacy', 'password': 'räksmörgås', '-submit': ''}).status_code == 302
+
+
+def test_find_user_for_password_reset(user):
+    from authentication.backends import find_user
+
+    assert find_user('möller') == user
+    assert find_user('nobody') is None
+    assert find_user('') is None
+    assert find_user(None) is None
+
+
+def test_wiki_urls_ignore_case(client):
+    from wiki.models import Context, Document, DocumentVersion
+
+    context = Context.objects.create(name='Hemsidor')
+    document = Document.objects.create(context=context, name='StartSida')
+    DocumentVersion.objects.create(document=document, name='StartSida', version=1, content='hello wiki')
+
+    assert 'StartSida' in client.get('/wiki/Hemsidor/').content.decode()
+    assert 'StartSida' in client.get('/wiki/hemsidor/').content.decode()
+    assert client.get('/wiki/Hemsidor/StartSida/versions/').status_code == 200
+    assert client.get('/wiki/hemsidor/startsida/versions/').status_code == 200
+    assert client.get('/wiki/hemsidor/missing/versions/').status_code == 404
+    assert client.get('/wiki/missing/').status_code == 404
+
+
 def test_main_pages_render(client, room):
     for url in ['/', '/welcome/', '/subscriptions/', '/rooms/', room.get_absolute_url(), '/wiki/', '/issues/', f'/subscribe/?identifier=forum/room:{room.pk}']:
         assert client.get(url).status_code == 200, url

@@ -4,20 +4,22 @@ from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
-from django.db.models import Q
 from django.http import HttpResponseRedirect
 from django.urls import reverse
 from iommi import Form, Field
 
+from .backends import find_user
 from .models import ResetCode
 
 
 def forgot_password(request):
     def parse(string_value, **_):
-        try:
-            return User.objects.get(Q(username=string_value) | Q(email=string_value))
-        except User.DoesNotExist:
-            return None
+        user = find_user(string_value)
+        if user is not None:
+            return user
+        # Several accounts can share an email address: then the username is needed
+        users = list(User.objects.filter(email__iexact=string_value.strip())[:2])
+        return users[0] if len(users) == 1 else None
 
     class ForgotPasswordForm(Form):
         username_or_email = Field(is_valid=lambda parsed_data, **_: (parsed_data is not None, 'Unknown username or email'), parse=parse)

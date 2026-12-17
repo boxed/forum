@@ -154,7 +154,7 @@ if ENV == 'prod':
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 AUTHENTICATION_BACKENDS = [
-    'django.contrib.auth.backends.ModelBackend',
+    'authentication.backends.ForgivingUsernameBackend',
     'authentication.backends.LegacyPasswordBackend',
 ]
 
