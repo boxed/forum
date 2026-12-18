@@ -35,6 +35,11 @@ body {
     color: var(--text-color);
 }
 
+/* Taps fire at once: no waiting to see if it's a double tap zoom. Pinch zoom still works. */
+html {
+    touch-action: manipulation;
+}
+
 /* subscriptions list */
 #subscriptions {
     background-color: var(--menu-bg-color);

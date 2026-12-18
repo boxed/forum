@@ -59,6 +59,8 @@ class Message(UnreadModel):
             models.Index(fields=['room', 'path', 'id'], include=['visible', 'last_changed_time'], name='forum_message_room_thread'),
             # Finding what's unread, when little or nothing is
             models.Index(fields=['room', 'last_changed_time'], name='forum_message_room_changed'),
+            # Counting a room's messages for paging reads a sixth of the pages it reads in the thread index
+            models.Index(fields=['room'], condition=models.Q(visible=True), name='forum_message_room_visible'),
         ]
 
     @property

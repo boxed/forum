@@ -2,10 +2,25 @@
 
 function start_subscription_refresh() {
     setInterval(update_subscription, 2000);
+    // A page restored from the back/forward cache shows the unread state from when it was left
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) {
+            update_subscription();
+        }
+    });
 }
 
 function start_subscription_refresh_subpage() {
     setInterval(update_unread_back_button, 2000);
+}
+
+// Going back in history lets the browser show the menu page from its back/forward cache, without loading it again.
+function navigate_to_menu() {
+    if (window.history.length > 1 && document.referrer === window.location.origin + '/') {
+        window.history.back();
+        return false;
+    }
+    return true;
 }
 
 function update_unread_back_button() {

@@ -152,6 +152,12 @@ if ENV == 'prod':
     # nginx terminates TLS and always sets this header itself. Without it Django thinks requests are plain
     # HTTP, and rejects every form post because the browser's https Origin doesn't match.
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    # Content-hashed file names, so browsers can keep them forever instead of asking again after a minute. Every
+    # page load on a phone otherwise waits for that extra round trip before it can render.
+    STORAGES = {
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'forum2.storage.StaticFilesStorage'},
+    }
 
 AUTHENTICATION_BACKENDS = [
     'authentication.backends.ForgivingUsernameBackend',
@@ -195,7 +201,10 @@ FORMAT_MODULE_PATH = ['forum2.formats']
 # https://docs.djangoproject.com/en/2.1/howto/static-files/
 
 STATIC_URL = '/static/'
-STATIC_ROOT = Path(__file__).parent.parent / 'static/'
+STATICFILES_DIRS = [Path(__file__).parent.parent / 'static']
+# collectstatic's output, which WhiteNoise serves in production. Elsewhere the files are served from where they are,
+# and WhiteNoise warns about a STATIC_ROOT that doesn't exist.
+STATIC_ROOT = Path(__file__).parent.parent / 'staticfiles' if ENV == 'prod' else None
 
 
 # AUTH_USER_MODEL = 'forum.User'

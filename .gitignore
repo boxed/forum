@@ -53,3 +53,6 @@ results/
 
 # Scratch files: database dumps, experiments
 tmp/
+
+# collectstatic output
+staticfiles/
