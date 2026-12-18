@@ -22,7 +22,7 @@ def forgot_password(request):
         return users[0] if len(users) == 1 else None
 
     class ForgotPasswordForm(Form):
-        username_or_email = Field(is_valid=lambda parsed_data, **_: (parsed_data is not None, 'Unknown username or email'), parse=parse)
+        username_or_email = Field(input__attrs=dict(autocomplete='username', autocapitalize='none', autocorrect='off'), is_valid=lambda parsed_data, **_: (parsed_data is not None, 'Unknown username or email'), parse=parse)
 
         class Meta:
             title = 'Request password reset'
@@ -56,8 +56,8 @@ def reset_password(request):
 
     class ResetPasswordForm(Form):
         reset_code = Field(is_valid=lambda parsed_data, **_: (parsed_data is not None, 'Invalid reset password code'), parse=parse)
-        new_password = Field.password()
-        confirm_password = Field.password(is_valid=lambda parsed_data, **_: (parsed_data == request.POST.get('new_password'), 'Passwords do not match'))
+        new_password = Field.password(input__attrs__autocomplete='new-password')
+        confirm_password = Field.password(input__attrs__autocomplete='new-password', is_valid=lambda parsed_data, **_: (parsed_data == request.POST.get('new_password'), 'Passwords do not match'))
 
         class Meta:
             title = 'Reset password'

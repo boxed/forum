@@ -6,7 +6,7 @@
 
     --unread-bg-color: #dfd0ff;
     --unread2-bg-color: #F7EFFF;
-    --subtle-text: lightgray;
+    --subtle-text: #8a8a8a;
 
     --dark-unread-bg-color: #5529a1;
 
@@ -26,7 +26,7 @@
 
         --unread-bg-color: #370255;
         --unread2-bg-color: #210537;
-        --subtle-text: #4a4a4a;
+        --subtle-text: #707070;
     }
 }
 
@@ -208,6 +208,19 @@ input[type=radio] {
 
 .button-ish {
     padding: 0.2rem 0.7rem;
+}
+
+#reply-area-global {
+    max-width: 70rem;
+    margin: 0 auto;
+}
+
+.delete-form {
+    padding: var(--normal-space);
+}
+
+.delete-form .button {
+    margin-left: var(--normal-space);
 }
 
 #room-footer-block .back-tools,
@@ -401,6 +414,130 @@ margin: 1.5rem 0;
 
     #navigate-back {
         display: inline;
+    }
+}
+
+/* Narrow screens. Width based, so it also applies to a narrow desktop window. The menu frame on desktop is 190px
+   wide, but has no forms or room tools. */
+
+@media (max-width: 600px) {
+    #mobile-back {
+        display: block;
+        padding: var(--normal-space);
+    }
+
+    #subscriptions #mobile-back,
+    body:has(.fixed-header) #mobile-back {
+        display: none;
+    }
+
+    /* Forms: labels above full width inputs */
+    .form {
+        padding: 0 var(--normal-space);
+        text-align: left;
+    }
+
+    .form .links {
+        margin-right: 0;
+    }
+
+    .form input,
+    .form textarea,
+    .form select {
+        min-width: 0;
+        width: 100%;
+        /* Below 16px, iOS zooms in when an input gets focus */
+        font-size: 16px;
+    }
+
+    .form label {
+        display: block;
+        min-width: 0;
+        padding-right: 0;
+        text-align: left;
+    }
+
+    .form input[type=checkbox],
+    .form input[type=radio] {
+        min-width: 0;
+        width: 2rem;
+        height: 2rem;
+        margin: 0 var(--small-space) 0 0;
+        vertical-align: middle;
+    }
+
+    .form input[type=checkbox] + label,
+    .form input[type=radio] + label {
+        display: inline-block;
+        padding: var(--small-space) 0;
+        vertical-align: middle;
+    }
+
+    .form td {
+        white-space: normal;
+    }
+
+    .form .links button,
+    .form input[type=submit] {
+        width: 100%;
+        padding: 1rem 2rem;
+        margin-top: var(--normal-space);
+    }
+
+    .extra_links {
+        padding: var(--normal-space);
+    }
+
+    .extra_links a {
+        display: inline-block;
+        padding: var(--small-space) 0;
+    }
+
+    .delete-form input[type=submit],
+    .delete-form .button {
+        padding: 1rem 2rem;
+    }
+
+    /* Header: keep the title clear of the menu link and the hamburger */
+    .fixed-header h1 {
+        margin: 0.67rem 8rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .content_text,
+    .iommi-table-container {
+        padding: 0 var(--normal-space);
+    }
+
+    /* Tap targets */
+    .tools {
+        font-size: 1.6rem;
+        margin-left: 0;
+    }
+
+    .tools a {
+        display: inline-block;
+        padding: 0.8rem var(--small-space);
+    }
+
+    .tools * {
+        margin-right: var(--small-space);
+    }
+
+    .button-ish {
+        display: inline-block;
+        padding: 1rem 1.2rem;
+    }
+
+    .iommi_page_link {
+        display: inline-block;
+        padding: 1rem 1.2rem;
+    }
+
+    #reply-area-global {
+        padding: 0 var(--small-space);
     }
 }
 

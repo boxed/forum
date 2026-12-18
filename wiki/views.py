@@ -115,10 +115,7 @@ def edit(request, context_name, document_name):
             name__initial=document_version.name,
             content=dict(
                 initial=document_version.content,
-                attrs__style=dict(
-                    height='40rem',
-                    width='50rem',
-                ),
+                input__attrs__style__height='40rem',
             ),
             custom_data__initial=document_version.custom_data,
             version=dict(

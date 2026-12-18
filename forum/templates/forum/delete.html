@@ -5,14 +5,14 @@
 
     <table class="listview roomtable">
         <tr class="message">
-            <td class="message">
+            <td class="message" style="border-left: 3rem solid transparent">
                 <img class="profile_img" src="{{ message.gravatar_url }}"/>
                 <a href="#">{{ message.user }}</a>
                 {{ text }}
             </td>
         </tr>
         <tr class="message">
-            <td class="subject">
+            <td class="subject" style="border-left: 3rem solid transparent">
                 <span class="tools">
                     <span class="time">{{ message.last_changed_time }}</span>
                 </span>
@@ -20,8 +20,9 @@
         </tr>
     </table>
 
-    <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+    <form method="post" class="delete-form"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
         <input type="hidden" name="next" value="{{ next }}">
         <input type="submit" value="Delete">
+        <a class="button button-outline" href="{% if next %}{{ next }}{% else %}{{ message.room.get_absolute_url }}#first_new{% endif %}">Cancel</a>
     </form>
 {% endblock %}

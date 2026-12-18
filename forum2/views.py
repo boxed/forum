@@ -50,11 +50,12 @@ def login(request):
         return HttpResponseRedirect(next_url())
 
     class LoginForm(Form):
-        username = Field()
-        password = Field.password()
+        username = Field(input__attrs=dict(autocomplete='username', autocapitalize='none', autocorrect='off'))
+        password = Field.password(input__attrs__autocomplete='current-password')
 
         class Meta:
             title = 'Login'
+            actions__submit__display_name = 'Log in'
 
             @staticmethod
             def actions__submit__post_handler(form, **_):
@@ -79,7 +80,7 @@ def login(request):
         .extra_links, .form {
             margin-left: auto;
             margin-right: auto;
-            width: 710px;
+            max-width: 710px;
         }
         """)
 

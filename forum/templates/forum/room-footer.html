@@ -19,7 +19,6 @@
                 {% endif %}
 
                 <a class="button button-outline" onclick="reply('{{ room.get_absolute_url }}write/?time={{ time.isoformat }}', 'global')" name="speak_up" target="_self">New message</a>
-                <div style="width: 70rem" id="reply-area-global"></div>
             </span>
 
             <span class="forward-tools">
@@ -30,6 +29,8 @@
                 {% endif %}
             </span>
         </div>
+
+        <div id="reply-area-global"></div>
 
     </center>
 
